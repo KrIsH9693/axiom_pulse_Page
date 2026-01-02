@@ -3,93 +3,114 @@
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 
-export default function TokenRow({ token }: any) {
-  const prevPrice = useRef(token.price);
-  const [flash, setFlash] = useState<"up" | "down" | null>(null);
-  const [history, setHistory] = useState<number[]>([]);
+interface TokenRowProps {
+  token: {
+    id: string;
+    name: string;
+    symbol: string;
+    price: number;
+    change: number;
+    sparkline?: number[];
+  };
+}
 
-  /* ---------- PRICE BLINK + HISTORY ---------- */
+export default function TokenRow({ token }: TokenRowProps) {
+  const prevPrice = useRef<number>(token.price);
+  const [flash, setFlash] = useState<"up" | "down" | null>(null);
+
+  
   useEffect(() => {
-    if (token.price > prevPrice.current) setFlash("up");
-    else if (token.price < prevPrice.current) setFlash("down");
+    if (token.price > prevPrice.current) {
+      setFlash("up");
+    } else if (token.price < prevPrice.current) {
+      setFlash("down");
+    }
 
     prevPrice.current = token.price;
 
-    setHistory((h) => [...h.slice(-14), token.price]);
-
-    const t = setTimeout(() => setFlash(null), 300);
-    return () => clearTimeout(t);
+    const timeout = setTimeout(() => setFlash(null), 400);
+    return () => clearTimeout(timeout);
   }, [token.price]);
 
-  /* ---------- SPARKLINE ---------- */
-  const max = Math.max(...history);
-  const min = Math.min(...history);
+  const isGainer = token.change > 0;
+  const isLoser = token.change < 0;
 
   return (
     <tr
       className={clsx(
-        "group grid grid-cols-[1.4fr_0.8fr_0.7fr_1fr] px-4 py-3 items-center transition-all",
-        "hover:bg-zinc-800/60 hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]",
-        flash === "up" && "bg-emerald-500/10",
-        flash === "down" && "bg-rose-500/10"
+        "group transition-all duration-300",
+        flash === "up" && "bg-green-500/15",
+        flash === "down" && "bg-red-500/15"
       )}
     >
-      {/* TOKEN */}
-      <td className="flex items-center gap-3">
-        <img src={token.logo} className="w-7 h-7 rounded-full" />
-        <div>
-          <div className="font-semibold text-sm">{token.name}</div>
-          <div className="text-xs text-zinc-400">{token.symbol}</div>
+      {/* TOKEN INFO */}
+      <td className="px-4 py-3">
+        <div className="flex flex-col">
+          <span className="font-semibold text-white">
+            {token.name}
+          </span>
+          <span className="text-xs text-gray-400 uppercase">
+            {token.symbol}
+          </span>
         </div>
       </td>
 
-      {/* PRICE + TICKER */}
+      {/* PRICE */}
       <td
         className={clsx(
-          "text-right font-mono transition-colors",
-          flash === "up" && "text-emerald-400",
-          flash === "down" && "text-rose-400"
+          "px-4 py-3 font-semibold transition-colors duration-300",
+          flash === "up" && "text-green-400",
+          flash === "down" && "text-red-400",
+          !flash && "text-white"
         )}
       >
-        <div className="animate-[pulse_0.4s_ease]">
-          ${token.price.toFixed(4)}
+        ${token.price.toFixed(2)}
+      </td>
+
+      {/* CHANGE + BADGE */}
+      <td className="px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span
+            className={clsx(
+              "font-medium",
+              isGainer && "text-green-400",
+              isLoser && "text-red-400"
+            )}
+          >
+            {token.change > 0 ? "+" : ""}
+            {token.change.toFixed(2)}%
+          </span>
+
+          {isGainer && (
+            <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 animate-pulse">
+              Gainer
+            </span>
+          )}
+
+          {isLoser && (
+            <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 animate-pulse">
+              Loser
+            </span>
+          )}
         </div>
       </td>
 
-      {/* GAINER / LOSER + SPARKLINE */}
-      <td className="flex flex-col items-end gap-1">
-        <span
-          className={clsx(
-            "px-2 py-0.5 rounded-full text-[10px] font-semibold",
-            token.change >= 0
-              ? "bg-emerald-500/20 text-emerald-400"
-              : "bg-rose-500/20 text-rose-400"
-          )}
-        >
-          {token.change >= 0 ? "Gainer" : "Loser"}
-        </span>
-
-        {/* Sparkline */}
-        <svg width="60" height="18" className="opacity-80">
-          {history.map((p, i) => {
-            const x = (i / 14) * 60;
-            const y = 18 - ((p - min) / (max - min || 1)) * 18;
-            return (
-              <circle
+      {/* MINI SPARKLINE (OPTIONAL) */}
+      <td className="px-4 py-3">
+        {token.sparkline && (
+          <div className="flex items-end gap-[2px] h-6">
+            {token.sparkline.map((v, i) => (
+              <span
                 key={i}
-                cx={x}
-                cy={y}
-                r="1"
-                fill={token.change >= 0 ? "#34d399" : "#fb7185"}
+                className={clsx(
+                  "w-[3px] rounded-sm",
+                  isGainer ? "bg-green-400" : "bg-red-400"
+                )}
+                style={{ height: `${Math.max(4, v)}px` }}
               />
-            );
-          })}
-        </svg>
-      </td>
-
-      {/* VOLUME */}
-      <td className="text-right text-sm text-zinc-400">
-        ${token.volume.toLocaleString()}
+            ))}
+          </div>
+        )}
       </td>
     </tr>
   );

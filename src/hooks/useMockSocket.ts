@@ -1,16 +1,28 @@
-export function useMockSocket(setTokens: any) {
-  setInterval(() => {
-    setTokens((prev: any[]) =>
-      prev.map((t) => {
-        const delta = (Math.random() - 0.5) * 0.8;
-        const newPrice = +(t.price + delta).toFixed(4);
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { updatePrice } from "@/store/tokenSlice";
+import { RootState } from "@/store";
 
-        return {
-          ...t,
-          price: newPrice,
-          change: newPrice - t.price,
-        };
-      })
-    );
-  }, 1200);
-}
+export const useMockSocket = () => {
+  const dispatch = useDispatch();
+  const tokens = useSelector((state: RootState) => state.tokens.tokens);
+
+  useEffect(() => {
+    if (!tokens.length) return;
+
+    const interval = setInterval(() => {
+      const random =
+        tokens[Math.floor(Math.random() * tokens.length)];
+
+      dispatch(
+        updatePrice({
+          id: random.id,
+          // 🔥 STRONG RANDOM → guaranteed change
+          priceChangePercent: (Math.random() - 0.5) * 2, // -1% to +1%
+        })
+      );
+    }, 1200);
+
+    return () => clearInterval(interval);
+  }, [tokens, dispatch]);
+};

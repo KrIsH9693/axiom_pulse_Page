@@ -24,18 +24,17 @@ const tokenSlice = createSlice({
       state,
       action: PayloadAction<{ id: string; priceChangePercent: number }>
     ) {
-      const token = state.tokens.find(
-        (t: Token) => t.id === action.payload.id
-      );
-
+      const token = state.tokens.find((t) => t.id === action.payload.id);
       if (!token) return;
 
       const oldPrice = token.price;
-      const newPrice =
-        oldPrice +
+      const delta =
         (oldPrice * action.payload.priceChangePercent) / 100;
 
-      token.price = Number(newPrice.toFixed(2));
+      const newPrice = oldPrice + delta;
+
+      // 🔥 IMPORTANT: more precision so price actually changes
+      token.price = Number(newPrice.toFixed(3));
       token.change = action.payload.priceChangePercent;
     },
   },
